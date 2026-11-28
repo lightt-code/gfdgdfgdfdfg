@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>KZ — панель продавца OLX</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<!-- ===================== AUTH SCREENS ===================== -->
+<div id="auth-screen" class="auth-wrap">
+  <div class="auth-card">
+    <div class="brand">
+      <div class="brand-logo">K</div>
+      <div class="brand-name">KZ</div>
+    </div>
+
+    <!-- LOGIN -->
+    <div id="login-form" class="auth-form">
+      <div class="eyebrow">ЗАКРЫТАЯ ПАНЕЛЬ OLX</div>
+      <h1>Вход в аккаунт</h1>
+      <p class="sub">Переписки и аккаунты OLX в одном месте.</p>
+
+      <label>Ник</label>
+      <input type="text" id="login-nick" placeholder="" />
+
+      <label>Пароль</label>
+      <input type="password" id="login-pass" placeholder="" />
+
+      <button class="btn-primary" onclick="doLogin()">Войти</button>
+
+      <div class="switch-link"><a href="#" onclick="showRegister();return false;">Нет аккаунта? Зарегистрироваться</a></div>
+
+      <button class="btn-ghost" onclick="enterBeta()">⚗ Бета-режим</button>
+
+      <div class="note"><span class="shield">🛡</span> Доступ к данным проверяется на сервере</div>
+    </div>
+
+    <!-- REGISTER -->
+    <div id="register-form" class="auth-form" style="display:none;">
+      <div class="eyebrow">ЗАКРЫТАЯ ПАНЕЛЬ OLX</div>
+      <h1>Регистрация</h1>
+      <p class="sub">После регистрации вы сразу попадёте в панель.</p>
+
+      <label>Ник</label>
+      <input type="text" id="reg-nick" />
+      <div class="hint">3–32 символа: латинские буквы, цифры, . _ -</div>
+
+      <label>Email</label>
+      <input type="email" id="reg-email" />
+      <div class="hint">Для связи. Для входа используется ник.</div>
+
+      <label>Пароль</label>
+      <input type="password" id="reg-pass" />
+      <div class="hint">Пароль должен содержать от 7 до 128 символов и хотя бы одну латинскую букву (A–Z или a–z)</div>
+
+      <button class="btn-primary" onclick="doRegister()">Создать аккаунт</button>
+
+      <div class="switch-link"><a href="#" onclick="showLogin();return false;">Уже есть аккаунт? Войти</a></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== APP SHELL ===================== -->
+<div id="app-screen" class="app-wrap" style="display:none;">
+
+  <!-- top bar -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <span class="topbar-brand">KZ</span>
+      <span class="crumb" id="page-title">Сообщения</span>
+    </div>
+    <button class="burger" onclick="toggleMenu()">☰</button>
+  </header>
+
+  <!-- side / slide menu -->
+  <div id="menu-overlay" class="menu-overlay" onclick="toggleMenu()"></div>
+  <nav id="side-menu" class="side-menu">
+    <div class="menu-head">
+      <div class="brand-logo small">K</div>
+      <div class="brand-name">KZ</div>
+      <button class="close-x" onclick="toggleMenu()">✕</button>
+    </div>
+
+    <div class="menu-section">РАБОЧАЯ ПАНЕЛЬ</div>
+    <a class="menu-item" data-page="messages" onclick="go('messages')">💬 Сообщения <span class="badge">0</span></a>
+    <a class="menu-item" data-page="accounts" onclick="go('accounts')">👥 Аккаунты</a>
+    <a class="menu-item" data-page="listings" onclick="go('listings')">▦ Объявления</a>
+    <a class="menu-item" data-page="market" onclick="go('market')">🛍 Маркет</a>
+    <a class="menu-item" data-page="tools" onclick="go('tools')">🔧 Инструменты</a>
+    <a class="menu-item" data-page="profile" onclick="go('profile')">◎ Профиль</a>
+    <a class="menu-item" data-page="top" onclick="go('top')">🏆 Топ воркеров</a>
+    <a class="menu-item" data-page="support" onclick="go('support')">⊗ Support</a>
+
+    <div class="menu-section">УПРАВЛЕНИЕ</div>
+    <a class="menu-item disabled">✨ Автоответчик · В разработке</a>
+
+    <div class="menu-foot">
+      <div class="foot-icons">
+        <span onclick="go('settings')">⚙</span>
+      </div>
+      <div class="user-chip" onclick="go('profile')">
+        <div class="user-avatar">K</div>
+        <div>
+          <div class="user-name">Гость · бета</div>
+          <div class="user-sub">Пользователь</div>
+        </div>
+        <span class="chev">›</span>
+      </div>
+      <div class="closed-note">🛡 Закрытая панель</div>
+    </div>
+  </nav>
+
+  <main class="content" id="content">
+    <!-- pages are injected here by app.js -->
+  </main>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
