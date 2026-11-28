@@ -466,21 +466,63 @@ function addAccountModal(){
         </div>
         <button class="x" onclick="closeModal('add-account')">✕</button>
       </div>
-      <div class="seg">
-        <div class="active">Логин и пароль</div>
-        <div>Токен</div>
-      </div>
-      <div>Куки / сессия</div>
+
       <label>Прокси</label>
-      <input type="text" placeholder="user:pass@host:port" />
-      <label>Почта OLX</label>
+      <input type="text" id="proxy-input" placeholder="host:port:login:pass" oninput="setError('proxy-result','')" />
+      <div class="hint">Формат: host:port:login:pass (например 45.12.34.56:8000:myuser:mypass)</div>
+      <div style="display:flex; gap:10px; margin-top:10px;">
+        <button class="btn-outline" style="flex:1;" onclick="checkProxy()">Проверить формат</button>
+      </div>
+      <div class="form-error" id="proxy-result" style="display:none;"></div>
+
+      <label style="margin-top:18px;">Почта OLX</label>
       <input type="text" placeholder="name@example.com" />
       <label>Пароль OLX</label>
       <input type="password" />
       <button class="btn-white" style="margin-top:18px; opacity:0.6;">Войти в OLX</button>
-      ${banner(DEMO)}
+      ${banner('Реальное подключение через прокси и вход в OLX требуют серверной части — здесь проверяется только формат введённой строки.')}
     </div>
   </div>`;
+}
+
+function parseProxyString(raw){
+  const parts = raw.trim().split(':');
+  if(parts.length !== 4) return { ok:false, error:'Нужно ровно 4 части через ":" — host:port:login:pass' };
+  const [host, portStr, login, pass] = parts;
+  if(!host){
+    return { ok:false, error:'Host не указан' };
+  }
+  const hostRe = /^(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}|[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})$/;
+  if(!hostRe.test(host)){
+    return { ok:false, error:'Host выглядит некорректно (ожидался IP или домен)' };
+  }
+  const port = Number(portStr);
+  if(!Number.isInteger(port) || port < 1 || port > 65535){
+    return { ok:false, error:'Port должен быть числом от 1 до 65535' };
+  }
+  if(!login){
+    return { ok:false, error:'Login не указан' };
+  }
+  if(!pass){
+    return { ok:false, error:'Password не указан' };
+  }
+  return { ok:true, host, port, login, pass };
+}
+
+function checkProxy(){
+  const raw = document.getElementById('proxy-input').value;
+  const res = parseProxyString(raw);
+  const el = document.getElementById('proxy-result');
+  el.style.display = 'block';
+  if(!res.ok){
+    el.style.borderColor = '#4a1f1f';
+    el.style.color = '#ff6b6b';
+    el.textContent = '✕ ' + res.error;
+    return;
+  }
+  el.style.borderColor = '#2a2a2a';
+  el.style.color = '#ffffff';
+  el.textContent = `✓ Формат корректный: host=${res.host}, port=${res.port}, login=${res.login}. (Проверка фактического подключения требует сервера — здесь не выполняется.)`;
 }
 function addListingModal(){
   return `
