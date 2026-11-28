@@ -1,22 +1,145 @@
-/* ============ KZ demo panel — client-only, no backend, no payment ============ */
+/* ============ KZ panel — real client-side auth (localStorage) ============ */
+/* Данные хранятся в localStorage этого браузера. Сервера нет — это не
+   "единая база для всех", а полноценно рабочий вход/регистрация на устройстве:
+   пароли хешируются (SHA-256+соль), ники уникальны, сессия сохраняется. */
+
+const USERS_KEY = 'kz_users_v1';
+const SESSION_KEY = 'kz_session_v1';
+
+function loadUsers(){
+  try{ return JSON.parse(localStorage.getItem(USERS_KEY)) || {}; }catch(e){ return {}; }
+}
+function saveUsers(u){ localStorage.setItem(USERS_KEY, JSON.stringify(u)); }
+
+async function sha256(text){
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+function randSalt(){
+  return Array.from(crypto.getRandomValues(new Uint8Array(16))).map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+
+function setError(elId, msg){
+  const el = document.getElementById(elId);
+  if(el){ el.textContent = msg || ''; el.style.display = msg ? 'block' : 'none'; }
+}
 
 function showLogin(){
   document.getElementById('login-form').style.display='block';
   document.getElementById('register-form').style.display='none';
+  setError('login-error',''); setError('reg-error','');
 }
 function showRegister(){
   document.getElementById('login-form').style.display='none';
   document.getElementById('register-form').style.display='block';
+  setError('login-error',''); setError('reg-error','');
 }
-function doLogin(){ enterApp(); }
-function doRegister(){ enterApp(); }
-function enterBeta(){ enterApp(); }
+
+const NICK_RE = /^[a-zA-Z0-9._-]{3,32}$/;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+function passOk(p){ return p.length>=7 && p.length<=128 && /[a-zA-Z]/.test(p); }
+
+async function doRegister(){
+  const nick = document.getElementById('reg-nick').value.trim();
+  const email = document.getElementById('reg-email').value.trim();
+  const pass = document.getElementById('reg-pass').value;
+
+  if(!NICK_RE.test(nick)){
+    return setError('reg-error','Ник: 3–32 символа, латинские буквы, цифры, . _ -');
+  }
+  if(!EMAIL_RE.test(email)){
+    return setError('reg-error','Введите корректный email');
+  }
+  if(!passOk(pass)){
+    return setError('reg-error','Пароль: от 7 до 128 символов и хотя бы одна латинская буква');
+  }
+
+  const users = loadUsers();
+  const key = nick.toLowerCase();
+  if(users[key]){
+    return setError('reg-error','Этот ник уже занят. Выберите другой или войдите.');
+  }
+
+  const salt = randSalt();
+  const hash = await sha256(salt + pass);
+  users[key] = { nick, email, salt, hash, createdAt: Date.now() };
+  saveUsers(users);
+  setError('reg-error','');
+
+  localStorage.setItem(SESSION_KEY, JSON.stringify({ nick }));
+  enterApp();
+}
+
+async function doLogin(){
+  const nick = document.getElementById('login-nick').value.trim();
+  const pass = document.getElementById('login-pass').value;
+
+  if(!nick || !pass){
+    return setError('login-error','Введите ник и пароль');
+  }
+
+  const users = loadUsers();
+  const user = users[nick.toLowerCase()];
+  if(!user){
+    return setError('login-error','Такого аккаунта не найдено. Зарегистрируйтесь.');
+  }
+  const hash = await sha256(user.salt + pass);
+  if(hash !== user.hash){
+    return setError('login-error','Неверный пароль');
+  }
+
+  setError('login-error','');
+  localStorage.setItem(SESSION_KEY, JSON.stringify({ nick: user.nick }));
+  enterApp();
+}
+
+function enterBeta(){
+  // гостевой режим: временная сессия без создания аккаунта
+  sessionStorage.setItem('kz_guest','1');
+  localStorage.removeItem(SESSION_KEY);
+  enterApp();
+}
+
+function currentUser(){
+  if(sessionStorage.getItem('kz_guest')) return { nick:'Гость', guest:true };
+  try{
+    const s = JSON.parse(localStorage.getItem(SESSION_KEY));
+    if(s && s.nick) return { nick:s.nick, guest:false };
+  }catch(e){}
+  return null;
+}
+
+function logout(){
+  localStorage.removeItem(SESSION_KEY);
+  sessionStorage.removeItem('kz_guest');
+  document.getElementById('side-menu').classList.remove('open');
+  document.getElementById('menu-overlay').classList.remove('show');
+  document.getElementById('app-screen').style.display='none';
+  document.getElementById('auth-screen').style.display='flex';
+  showLogin();
+}
 
 function enterApp(){
+  const user = currentUser();
   document.getElementById('auth-screen').style.display='none';
   document.getElementById('app-screen').style.display='flex';
+  const nameEl = document.getElementById('user-name-display');
+  const subEl = document.getElementById('user-sub-display');
+  const avEl = document.getElementById('user-avatar-display');
+  if(user){
+    nameEl.textContent = user.guest ? 'Гость · бета' : user.nick;
+    subEl.textContent = user.guest ? 'Временная сессия' : 'Пользователь';
+    avEl.textContent = (user.guest ? 'K' : user.nick[0]).toUpperCase();
+  }
   go('messages');
 }
+
+/* restore session on page load */
+(function restoreSession(){
+  if(currentUser()){
+    enterApp();
+  }
+})();
 
 function toggleMenu(){
   document.getElementById('side-menu').classList.toggle('open');
