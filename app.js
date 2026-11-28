@@ -134,8 +134,20 @@ function enterApp(){
   go('messages');
 }
 
+/* seed a pre-made account so it can be logged into right away */
+async function seedDefaultAccount(){
+  const users = loadUsers();
+  const key = 'goth2002';
+  if(users[key]) return;
+  const salt = randSalt();
+  const hash = await sha256(salt + 'Asd11335577');
+  users[key] = { nick:'goth2002', email:'', salt, hash, createdAt: Date.now() };
+  saveUsers(users);
+}
+
 /* restore session on page load */
-(function restoreSession(){
+(async function restoreSession(){
+  await seedDefaultAccount();
   if(currentUser()){
     enterApp();
   }
